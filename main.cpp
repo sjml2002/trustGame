@@ -8,19 +8,22 @@ std::uniform_int_distribution<int> dist(1, 100);
 GameSetting gs = GameSetting(
     1000, //사람 수
     10, //한 경기당 하위 n명이 상위 n명으로 변할 때 그 n명의 people 대비 비율 (0 ~ 100 int)
-    10, //한 경기당 라운드 수
-    500, //1년동안 진행한 게임 수
-    1, //최대 년수
+    7, //한 경기당 라운드 수
+    100, //1년동안 진행한 게임 수
+    10, //최대 년수
     2, //협력시 얻는 코인
     3, //(자기만) 배신시 얻는 코인
     1, //배신당했을 때 잃는 코인
-    1 //하위에서 상위로 바뀔 때, 자신의 코인에 비례해서 몇% 이상 차이나야 바뀌는지 (0 ~ 100 int)
+    1, //하위에서 상위로 바뀔 때, 자신의 코인에 비례해서 몇% 이상 차이나야 바뀌는지 (0 ~ 100 int)
+    10, //상대방이 협력했는데, 배신으로 오해할 확률
+    2, //상대방이 배신했는데, 협력으로 오해할 확률
+    10 //세금 비율 (비례조세 설정 시 사용)
 );
 
 std::vector<std::pair<std::string, int>> peopleRatio = {
-    {"협력자", 10},
-    {"따라쟁이", 10},
-    {"배신자", 80},
+    {"협력자", 40},
+    {"따라쟁이", 30},
+    {"배신자", 30},
 };
 
 std::vector<Character> people; //실제 실험 대상
@@ -74,11 +77,21 @@ void game(std::vector<Character>& people) {
     for(int g=0; g<gs.Games; g++) {
         //리그전 방식으로 i와 j가 한 게임을 진행
         for(int i=0; i<people.size(); i++) {
+            // //1경기당 고정 지출
+            // int payed = gs.peoples * gs.Betray; //세금 (한번 배신 후 돈을 잃지 않는다면 세금 납부 가능
+            // people[i].coins = std::max((ll)0, people[i].coins - payed);
+            //1경기당 비례 지출
+            people[i].coins = (int)((double)people[i].coins * (double)((double)(100 - gs.tax)/(double)100));
+
             for(int j=i+1; j<people.size(); j++) {
                 // 1: 협력, 0: 배신
                 int p1_act = people[i].firstAction;
                 int p2_act = people[j].firstAction;
                 for(int r=0; r<gs.Rounds; r++) {
+                    //0. 상대방이 오해할 확률 계산
+                    p1_act = p1_act ? (p1_act && !selectUnderP(gs.miss_ctob)) : !(!p1_act && !selectUnderP(gs.miss_btoc));
+                    p2_act = p2_act ? (p2_act && !selectUnderP(gs.miss_ctob)) : !(!p2_act && !selectUnderP(gs.miss_btoc));
+
                     if (p1_act && p2_act) {
                         // 1. 코인 계산
                         people[i].coins += gs.Cooperation;
@@ -123,11 +136,11 @@ void game(std::vector<Character>& people) {
             }
         }
 
-        // if (g % 10 == 0) {
-        //     people[0].output(); //debug
-        //     people.back().output();
-        //     status(0, people); //debug
-        // }
+        if (g % 10 == 0) {
+            people[0].output(); //debug
+            people.back().output();
+            status(0, people); //debug
+        }
     }
 
     //return 전 coin별 sort하고 return
@@ -170,9 +183,6 @@ int main() {
     for(int y=1; y<=gs.Year; y++) {
         game(people);
         status(y, people);
-
-        //[TODO] coins이 너무 높아지므로 재조정 필요 (1년에 나가는 고정지출이라고 생각하면 될듯)
-        //[TODO] 오해(실수) 구현 해야됨.
     }
 
     return (0);

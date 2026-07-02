@@ -24,9 +24,13 @@ public:
     ll Betray; //자기만 배신했을 때 얻는 코인
     ll betrayed; //배신 당했을 때 잃는 코인
     int changed_coinDiff; //하위에서 상위로 바뀔 때, 자신의 코인에 비례해서 몇% 이상 차이나야 바뀌는지
+    int miss_ctob; //상대방이 협력했는데, 배신으로 오해할 확률
+    int miss_btoc; //상대방이 배신했는데, 협력으로 오해할 확률
+    int tax; //세금 비율 (0 ~ 100) int
+
     std::vector<std::pair<std::string, int>> peopleRatio; //사람별 비율 (sum(peopleRatio) == 100)
 
-    GameSetting(int p, int ch, int r, int g, int y, int coop, int B, int b, int ccd) {
+    GameSetting(int p, int ch, int r, int g, int y, int coop, int B, int b, int ccd, int misctob, int misbtoc, int tax) {
         this->peoples = p;
         this->changed = percentP_in_N(p, ch); //ch는 비율이라 실제로 계산해야됨.
         this->Rounds = r;
@@ -36,6 +40,9 @@ public:
         this->Betray = B;
         this->betrayed = b;
         this->changed_coinDiff;
+        this->miss_ctob = misctob;
+        this->miss_btoc = misbtoc;
+        this->tax = tax;
     }
 };
 
